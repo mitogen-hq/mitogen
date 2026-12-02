@@ -89,6 +89,9 @@ PASSWORD_PROMPT_RE = re.compile(
     ),
     re.I | re.U,
 )
+# Bootstrap reads bytes. Every default prompt contains an ASCII or fullwidth
+# colon, so a partial line without either can skip Unicode prompt matching.
+_PROMPT_SEPARATOR_RE = re.compile(u':|\uff1a'.encode('utf-8'))
 
 
 class PasswordError(mitogen.core.StreamError):
@@ -109,24 +112,33 @@ class SetupBootstrapProtocol(mitogen.parent.BootstrapProtocol):
             ),
             re.I
         )
-        self._password_prompt_pattern = PASSWORD_PROMPT_RE
-        if conn.options.password_prompt is not None:
-            self._password_prompt_pattern = re.compile(
-                re.escape(mitogen.core.to_text(conn.options.password_prompt)),
-                re.I | re.U
-            )
+        prompt = conn.options.password_prompt
+        if prompt is None:
+            prompt_pattern = _PROMPT_SEPARATOR_RE
+            prompt_handler = type(self)._on_possible_password_prompt
+        else:
+            # A custom prompt is a literal override and can omit the colon.
+            # Encode text once so the regex can match incoming bytes directly.
+            if isinstance(prompt, mitogen.core.UnicodeType):
+                prompt = prompt.encode('utf-8')
+            prompt_pattern = re.compile(re.escape(prompt), re.I)
+            prompt_handler = type(self)._on_password_prompt
 
         self.PATTERNS = mitogen.parent.BootstrapProtocol.PATTERNS + [
             (incorrect_pattern, type(self)._on_password_incorrect),
         ]
+        # su waits for the password without ending its prompt with a newline.
+        self.PARTIAL_PATTERNS = mitogen.parent.BootstrapProtocol.PARTIAL_PATTERNS + [
+            (prompt_pattern, prompt_handler),
+        ]
 
-    def on_unrecognized_partial_line_received(self, line):
-        match = self._password_prompt_pattern.search(
-            line.decode('utf-8', 'replace'))
+    def _on_possible_password_prompt(self, line, _match):
+        # A colon can also appear in ordinary output. Require a known label
+        # before treating the line as a password prompt.
+        match = PASSWORD_PROMPT_RE.search(line.decode('utf-8', 'replace'))
         if match is not None:
             return self._on_password_prompt(line, match)
-        return super(SetupBootstrapProtocol, self).on_unrecognized_partial_line_received(
-            line)
+        return self.on_unrecognized_partial_line_received(line)
 
     def _on_password_prompt(self, line, match):
         LOG.debug('%r: (password prompt): %r',
