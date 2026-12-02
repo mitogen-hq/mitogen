@@ -21,6 +21,70 @@ import mitogen.core
 import ansible_mitogen.connection
 import ansible_mitogen.plugins.connection.mitogen_local
 import ansible_mitogen.process
+import ansible_mitogen.transport_config
+
+
+class DelegatedInterpreterDiscoveryTest(unittest.TestCase):
+    interpreter_fact = 'discovered_interpreter_python'
+    source_python = '/usr/bin/python3'
+    platform_python = '/usr/libexec/platform-python'
+
+    def setUp(self):
+        self.source_facts = {self.interpreter_fact: self.source_python}
+        self.delegated_vars = {'ansible_python_interpreter': 'auto'}
+        self.task_vars = {
+            'ansible_facts': self.source_facts,
+            'ansible_delegated_vars': {'destination': self.delegated_vars},
+            'ansible_python_interpreter': 'auto',
+        }
+        self.connection = mock.Mock(
+            delegate_to_hostname='destination',
+            _action=mock.Mock(_mitogen_discovering_interpreter=False),
+        )
+        self.connection._get_task_vars.return_value = self.task_vars
+        self.spec = ansible_mitogen.transport_config.PlayContextSpec(
+            self.connection, None, 'ssh', 'source',
+        )
+
+    @mock.patch('ansible.executor.interpreter_discovery.discover_interpreter')
+    def test_discovers_and_caches_on_delegate(self, discover):
+        discover.return_value = self.platform_python
+
+        self.assertEqual(self.spec.python_path(), [self.platform_python])
+        self.assertEqual(self.spec.python_path(), [self.platform_python])
+
+        discover.assert_called_once()
+        self.assertIs(discover.call_args[1]['task_vars'], self.delegated_vars)
+        self.assertEqual(self.delegated_vars['ansible_facts'], {
+            self.interpreter_fact: self.platform_python,
+        })
+        self.assertEqual(self.source_facts, {
+            self.interpreter_fact: self.source_python,
+        })
+
+    @mock.patch('ansible.executor.interpreter_discovery.discover_interpreter')
+    def test_reuses_nested_delegated_fact(self, discover):
+        self.delegated_vars['ansible_facts'] = {
+            'facts': {self.interpreter_fact: self.platform_python},
+        }
+
+        self.assertEqual(self.spec.python_path(), [self.platform_python])
+        discover.assert_not_called()
+
+    @mock.patch('ansible.executor.interpreter_discovery.discover_interpreter')
+    def test_prefers_flat_delegated_fact(self, discover):
+        self.delegated_vars['ansible_facts'] = {
+            self.interpreter_fact: self.platform_python,
+            'facts': {self.interpreter_fact: '/usr/bin/python3.8'},
+        }
+
+        self.assertEqual(self.spec.python_path(), [self.platform_python])
+        discover.assert_not_called()
+
+    def test_uses_source_fact_without_delegation(self):
+        self.connection.delegate_to_hostname = None
+
+        self.assertEqual(self.spec.python_path(), [self.source_python])
 
 
 def base_executable(executable=None):
