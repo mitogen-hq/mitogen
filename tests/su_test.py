@@ -1,22 +1,63 @@
 # -*- coding: utf-8 -*-
 import os
-
-import testlib
+from io import BytesIO
 
 import mitogen.core
 import mitogen.su
 
+import testlib
 
-class PasswordPromptTest(testlib.TestCase):
+
+class PasswordPromptTest(testlib.RouterMixin, testlib.TestCase):
+    def make_protocol(self, password_prompt=None):
+        options = mitogen.su.Options(
+            max_message_size=self.router.max_message_size,
+            password=u'secret',
+            password_prompt=password_prompt,
+        )
+        conn = mitogen.su.Connection(options, self.router)
+        stream = conn.stream_factory()
+        stream.conn = conn
+        stream.transmit_side = BytesIO()
+        return stream.protocol
+
     def test_su_en(self):
-        self.assertTrue(mitogen.su.PASSWORD_PROMPT_RE.search(u'Password: '))
+        protocol = self.make_protocol()
+        protocol.on_partial_line_received(b'Password: ')
+        self.assertEqual(protocol.stream.transmit_side.getvalue(), b'secret\n')
 
     def test_su_fr(self):
-        self.assertTrue(mitogen.su.PASSWORD_PROMPT_RE.search(u'Mot de passe\N{NO-BREAK SPACE}: '))
-        self.assertTrue(mitogen.su.PASSWORD_PROMPT_RE.search(u'Mot de passe : '))
+        protocol = self.make_protocol()
+        protocol.on_partial_line_received(b'MOT DE PASSE : ')
+        self.assertEqual(protocol.stream.transmit_side.getvalue(), b'secret\n')
 
     def test_su_zh_CN(self):
-        self.assertTrue(mitogen.su.PASSWORD_PROMPT_RE.search(u'密码： '))
+        protocol = self.make_protocol()
+        prompt = u'密码： '.encode('utf-8')
+        # Split inside the fullwidth colon to simulate two terminal reads.
+        protocol.on_receive(None, prompt[:7])
+        self.assertEqual(protocol.stream.transmit_side.getvalue(), b'')
+        protocol.on_receive(None, prompt[7:])
+        self.assertEqual(protocol.stream.transmit_side.getvalue(), b'secret\n')
+
+    def test_su_ru(self):
+        protocol = self.make_protocol()
+        protocol.on_partial_line_received(u'ПАРОЛЬ: '.encode('utf-8'))
+        self.assertEqual(protocol.stream.transmit_side.getvalue(), b'secret\n')
+
+    def test_unrelated_partial_line(self):
+        protocol = self.make_protocol()
+        protocol.on_partial_line_received(b'su: informational message')
+        self.assertEqual(protocol.stream.transmit_side.getvalue(), b'')
+
+    def test_custom_prompt(self):
+        for prompt in (b'Enter [PIN]', u'Enter [PIN]'):
+            protocol = self.make_protocol(password_prompt=prompt)
+            protocol.on_partial_line_received(b'Password: ')
+            protocol.on_partial_line_received(b'enter p')
+            self.assertEqual(protocol.stream.transmit_side.getvalue(), b'')
+            protocol.on_partial_line_received(b'ENTER [PIN] ')
+            self.assertEqual(protocol.stream.transmit_side.getvalue(), b'secret\n')
 
 
 class ConstructorTest(testlib.RouterMixin, testlib.TestCase):
