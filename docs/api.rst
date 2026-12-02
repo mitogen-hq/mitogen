@@ -433,7 +433,7 @@ Connection Methods
     :param str su_path:
         Filename or complete path to the ``su`` binary. ``PATH`` will be
         searched if given as a filename. Defaults to ``su``.
-    :param bytes password_prompt:
+    :param str or bytes password_prompt:
         The string that indicates ``su`` is requesting a password. By default,
         recognizes the localized password labels supported by Ansible's ``su``
         plugin, with optional whitespace and an ASCII or fullwidth colon.
