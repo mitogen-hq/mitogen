@@ -21,6 +21,9 @@ To avail of fixes in an unreleased version, please download a ZIP file
 Unreleased
 ----------
 
+* :gh:issue:`1563` :mod:`mitogen`: Fix ``su`` authentication with localized
+  password prompts using the labels recognized by Ansible's ``su`` plugin
+
 
 v0.3.55 (2026-11-17)
 --------------------
