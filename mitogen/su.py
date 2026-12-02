@@ -79,11 +79,12 @@ SU_PROMPT_LOCALIZATIONS = (
     u'\u53e3\u4ee4',
 )
 
-# Match localized labels, optional whitespace, and an ASCII or fullwidth colon,
-# using Unicode text and case-insensitive matching as in Ansible's su plugin.
+# Match a known password label followed by optional whitespace and a colon.
+# Unicode case matching handles uppercase forms of non-ASCII labels as well
+# as the original English 'Password:' prompt.
 PASSWORD_PROMPT_RE = re.compile(
     u'(?:%s)\\s*[:\uff1a]' % u'|'.join(
-        re.escape(mitogen.core.to_text(prompt))
+        re.escape(prompt)
         for prompt in SU_PROMPT_LOCALIZATIONS
     ),
     re.I | re.U,
