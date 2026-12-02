@@ -526,6 +526,14 @@ class PlayContextSpec(Spec):
             variables = delegated_vars[self._connection.delegate_to_hostname]
         except KeyError:
             variables = self._task_vars
+        else:
+            # Older Ansible strategies nest automatically delegated facts
+            # under ansible_facts.facts (ansible/ansible#86520).
+            facts = variables.get('ansible_facts') or {}
+            delegated_facts = facts.get('facts') or {}
+            interpreter_key = 'discovered_interpreter_python'
+            if interpreter_key not in facts and interpreter_key in delegated_facts:
+                facts[interpreter_key] = delegated_facts[interpreter_key]
 
         interpreter_python = C.config.get_config_value(
             'INTERPRETER_PYTHON', variables=variables,
