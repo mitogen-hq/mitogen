@@ -21,6 +21,10 @@ To avail of fixes in an unreleased version, please download a ZIP file
 Unreleased
 ----------
 
+* :gh:issue:`955` :mod:`ansible_mitogen`: Fix Python interpreter discovery
+  for ``delegate_to`` tasks by looking up and caching the interpreter in the
+  delegated host's facts.
+
 
 v0.3.55 (2026-11-17)
 --------------------

@@ -520,12 +520,20 @@ class PlayContextSpec(Spec):
 
     def python_path(self, rediscover_python=False):
         # See also
-        #   - ansible_mitogen.connecton.Connection.get_task_var()
+        #   - ansible_mitogen.connection.Connection.get_task_var()
         try:
             delegated_vars = self._task_vars['ansible_delegated_vars']
             variables = delegated_vars[self._connection.delegate_to_hostname]
         except KeyError:
             variables = self._task_vars
+        else:
+            # Older Ansible strategies nest automatically delegated facts
+            # under ansible_facts.facts (ansible/ansible#86520).
+            facts = variables.get('ansible_facts') or {}
+            delegated_facts = facts.get('facts') or {}
+            interpreter_key = 'discovered_interpreter_python'
+            if interpreter_key not in facts and interpreter_key in delegated_facts:
+                facts[interpreter_key] = delegated_facts[interpreter_key]
 
         interpreter_python = C.config.get_config_value(
             'INTERPRETER_PYTHON', variables=variables,
@@ -541,7 +549,7 @@ class PlayContextSpec(Spec):
         return parse_python_path(
             interpreter_python,
             candidates=interpreter_python_fallback,
-            task_vars=self._task_vars,
+            task_vars=variables,
             action=self._action,
             rediscover_python=rediscover_python)
 
