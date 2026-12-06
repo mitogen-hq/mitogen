@@ -140,7 +140,13 @@ def wrap_connection_loader__get_with_context(name, *args, **kwargs):
     is_play_using_mitogen_connection = None
     if len(args) > 0 and isinstance(args[0], ansible.playbook.play_context.PlayContext):
         play_context = args[0]
-        is_play_using_mitogen_connection = play_context.connection in REDIRECTED_CONNECTION_PLUGINS
+        # ansible-core >= 2.21 propagates the resolved plugin name (e.g.
+        # 'mitogen_ssh') back onto task.connection between loop items, so
+        # also recognise transports that Mitogen has already claimed.
+        conn = play_context.connection
+        if isinstance(conn, mitogen.core.AnyTextType) and conn.startswith('mitogen_'):
+            conn = conn[len('mitogen_'):]
+        is_play_using_mitogen_connection = conn in REDIRECTED_CONNECTION_PLUGINS
 
     # assume true if we're not in a play context since we're using a Mitogen strategy
     if is_play_using_mitogen_connection is None:

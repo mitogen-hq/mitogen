@@ -21,6 +21,10 @@ To avail of fixes in an unreleased version, please download a ZIP file
 Unreleased
 ----------
 
+* :gh:issue:`1579` :mod:`ansible_mitogen`: Fix looped ``synchronize`` failing
+  after the first item with ansible-core >= 2.21 (``'Connection' object has no
+  attribute 'get_good_temp_dir'``)
+
 
 v0.3.55 (2026-11-17)
 --------------------
