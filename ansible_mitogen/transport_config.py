@@ -165,6 +165,19 @@ def parse_python_path(s, candidates, task_vars, action, rediscover_python):
     return ansible.utils.shlex.shlex_split(s)
 
 
+def split_ssh_args(s):
+    """
+    Split an ssh_args style string into a list of arguments, like Ansible's
+    ConnectionBase._split_ssh_args(). Whitespace-only terms (e.g. a newline
+    left by a backslash line continuation in ansible.cfg) are dropped.
+    """
+    return [
+        mitogen.core.to_text(term.strip())
+        for term in ansible.utils.shlex.shlex_split(s or '')
+        if term.strip()
+    ]
+
+
 def optional_secret(value):
     """
     Wrap `value` in :class:`mitogen.core.Secret` if it is not :data:`None`,
@@ -562,13 +575,13 @@ class PlayContextSpec(Spec):
 
     def ssh_args(self):
         return [
-            mitogen.core.to_text(term)
+            term
             for s in (
                 self._connection_option('ssh_args'),
                 self._connection_option('ssh_common_args'),
                 self._connection_option('ssh_extra_args'),
             )
-            for term in ansible.utils.shlex.shlex_split(s or '')
+            for term in split_ssh_args(s)
         ]
 
     def become_exe(self):
@@ -802,14 +815,13 @@ class MitogenViaSpec(Spec):
     def ssh_args(self):
         local_vars = self._task_vars.get("hostvars", {}).get(self._inventory_name, {})
         return [
-            mitogen.core.to_text(term)
+            term
             for s in (
                 C.config.get_config_value("ssh_args", plugin_type="connection", plugin_name="ssh", variables=local_vars),
                 C.config.get_config_value("ssh_common_args", plugin_type="connection", plugin_name="ssh", variables=local_vars),
                 C.config.get_config_value("ssh_extra_args", plugin_type="connection", plugin_name="ssh", variables=local_vars)
             )
-            for term in ansible.utils.shlex.shlex_split(s)
-            if s
+            for term in split_ssh_args(s)
         ]
 
     def become_exe(self):
