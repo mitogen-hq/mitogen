@@ -21,6 +21,10 @@ To avail of fixes in an unreleased version, please download a ZIP file
 Unreleased
 ----------
 
+* :gh:issue:`1582` :mod:`ansible_mitogen`: Ignore whitespace-only terms in
+  ``ssh_args``, ``ssh_common_args`` and ``ssh_extra_args``, fixing multi-line
+  values in ``ansible.cfg``
+
 
 v0.3.55 (2026-11-17)
 --------------------
