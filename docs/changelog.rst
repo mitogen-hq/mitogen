@@ -21,6 +21,9 @@ To avail of fixes in an unreleased version, please download a ZIP file
 Unreleased
 ----------
 
+* :gh:issue:`1552` :mod:`mitogen`: Fix ``KeyError: 'popitem(): dictionary
+  is empty'`` in :meth:`mitogen.core.Side._on_fork`
+
 
 v0.3.55 (2026-11-17)
 --------------------
