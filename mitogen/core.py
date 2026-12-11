@@ -2334,7 +2334,12 @@ class Side(object):
     @classmethod
     def _on_fork(cls):
         while cls._fork_refs:
-            _, side = cls._fork_refs.popitem()
+            try:
+                _, side = cls._fork_refs.popitem()
+            except KeyError:
+                # #1552: Only dead references remained, their removal
+                # callbacks had not yet run.
+                break
             IOLOG.debug('Side._on_fork() closing %r', side)
             side.close()
 
