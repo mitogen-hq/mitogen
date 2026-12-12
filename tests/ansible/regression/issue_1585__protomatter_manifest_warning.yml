@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Mitogen authors <https://github.com/mitogen-hq>
+# SPDX-License-Identifier: BSD-3-Clause
+
+- name: regression/issue_1585__protomatter_manifest_warning.yml
+  # Under Mitogen, ansible-core >= 2.19 printed "Collection at
+  # '.../ansible/_protomatter' does not have a MANIFEST.json file" when running
+  # any module from a collection.
+  hosts: test-targets
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Test collection module does not warn about MANIFEST.json
+      delegate_to: localhost
+      run_once: true
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      environment:
+        ANSIBLE_STRATEGY:  "{{ lookup('env', 'ANSIBLE_STRATEGY') | mandatory }}"
+        ANSIBLE_VERBOSITY: "{{ ansible_verbosity }}"
+        MITOGEN_LOG_LEVEL: "{{ lookup('env', 'MITOGEN_LOG_LEVEL') }}"
+      command:
+        cmd: >
+          ansible-playbook
+          {% for inv in ansible_inventory_sources %}
+          -i "{{ inv }}"
+          {% endfor %}
+          regression/collection_module_test.yml
+        chdir: ../
+      register: issue_1585_cmd
+      failed_when:
+        - issue_1585_cmd is failed
+          or issue_1585_cmd.stdout is search('MANIFEST\.json')
+          or issue_1585_cmd.stderr is search('MANIFEST\.json')
+  tags:
+    - issue_1585
