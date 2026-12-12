@@ -21,6 +21,10 @@ To avail of fixes in an unreleased version, please download a ZIP file
 Unreleased
 ----------
 
+* :gh:issue:`1585` :mod:`ansible_mitogen`: Fix warning "Collection at
+  '.../ansible/_protomatter' does not have a MANIFEST.json file" with
+  ansible-core >= 2.19
+
 
 v0.3.55 (2026-11-17)
 --------------------
