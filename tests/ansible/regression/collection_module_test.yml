@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Mitogen authors <https://github.com/mitogen-hq>
+# SPDX-License-Identifier: BSD-3-Clause
+
+# Used by issue_1585__protomatter_manifest_warning.yml
+- name: regression/collection_module_test.yml
+  hosts: test-targets
+  gather_facts: false
+  become: false
+  tasks:
+    - block:
+        - name: Run a module from a collection
+          community.general.ini_file:
+            path: /tmp/issue_1585.ini
+            section: s
+            option: o
+            value: v
+
+      always:
+        - name: Cleanup
+          file:
+            path: /tmp/issue_1585.ini
+            state: absent
