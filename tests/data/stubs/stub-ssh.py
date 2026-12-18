@@ -18,6 +18,10 @@ HOST_KEY_STRICT_MSG = """Host key verification failed.\n"""
 PERMDENIED_CLASSIC_MSG = 'Permission denied (publickey,password)\n'
 PERMDENIED_75_MSG = 'chicken@nandos.com: permission denied (publickey,password)\n'
 
+PASSWORD_MSG = 'chicken@nandos.com\'s password: '
+# As printed by google-authenticator-libpam
+VERIFICATION_CODE_MSG = '(chicken@nandos.com) Verification code: '
+
 
 def tty(msg):
     fp = open('/dev/tty', 'wb', 0)
@@ -56,6 +60,12 @@ elif mode == 'permdenied_classic':
 elif mode == 'permdenied_75':
     stderr(PERMDENIED_75_MSG)
     sys.exit(255)
+
+elif mode == 'password':
+    assert 'willick\n' == confirm(PASSWORD_MSG)
+
+elif mode == 'verification_code':
+    assert '123456\n' == confirm(VERIFICATION_CODE_MSG)
 
 
 #

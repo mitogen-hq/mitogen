@@ -1,0 +1,78 @@
+# Each case is followed by mitogen_via= case to test hostvars method.
+
+
+# When no ansible_sshpass_prompt= is set, the default password prompt is used.
+- name: integration/transport_config/sshpass_prompt.yml
+  hosts: tc-sshpass-prompt-unset
+  tasks:
+  - include_tasks: ../_mitogen_only.yml
+  - {mitogen_get_stack: {}, register: out}
+  - assert_equal:
+      left: out.result[0].kwargs.password_prompt
+      right: null
+    when:
+      - ansible_version_major_minor is version('2.19', '>=', strict=True)
+  - assert_equal:
+      left: out.result[0].kwargs.password_prompt
+      right: ""  # actually null, but assert_equal limitation
+    when:
+      - ansible_version_major_minor is version('2.19', '<', strict=True)
+  tags:
+    - mitogen_only
+
+- name: tc-sshpass-prompt-unset via tc-sshpass-prompt-set
+  hosts: tc-sshpass-prompt-unset
+  vars: {mitogen_via: tc-sshpass-prompt-set}
+  tasks:
+  - include_tasks: ../_mitogen_only.yml
+  - {mitogen_get_stack: {}, register: out}
+  - assert_equal:
+      left: out.result[0].kwargs.password_prompt
+      right: "Verification code:"
+  - assert_equal:
+      left: out.result[1].kwargs.password_prompt
+      right: null
+    when:
+      - ansible_version_major_minor is version('2.19', '>=', strict=True)
+  - assert_equal:
+      left: out.result[1].kwargs.password_prompt
+      right: ""
+    when:
+      - ansible_version_major_minor is version('2.19', '<', strict=True)
+  tags:
+    - mitogen_only
+
+
+# ansible_sshpass_prompt=
+
+- hosts: tc-sshpass-prompt-set
+  tasks:
+  - include_tasks: ../_mitogen_only.yml
+  - {mitogen_get_stack: {}, register: out}
+  - assert_equal:
+      left: out.result[0].kwargs.password_prompt
+      right: "Verification code:"
+  tags:
+    - mitogen_only
+
+- name: tc-sshpass-prompt-set via tc-sshpass-prompt-unset
+  hosts: tc-sshpass-prompt-set
+  vars: {mitogen_via: tc-sshpass-prompt-unset}
+  tasks:
+  - include_tasks: ../_mitogen_only.yml
+  - {mitogen_get_stack: {}, register: out}
+  - assert_equal:
+      left: out.result[0].kwargs.password_prompt
+      right: null
+    when:
+      - ansible_version_major_minor is version('2.19', '>=', strict=True)
+  - assert_equal:
+      left: out.result[0].kwargs.password_prompt
+      right: ""
+    when:
+      - ansible_version_major_minor is version('2.19', '<', strict=True)
+  - assert_equal:
+      left: out.result[1].kwargs.password_prompt
+      right: "Verification code:"
+  tags:
+    - mitogen_only

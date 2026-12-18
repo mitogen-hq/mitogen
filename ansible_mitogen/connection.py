@@ -140,6 +140,7 @@ def _connect_ssh(spec):
                 default(spec.mitogen_ssh_compression(), True)
             ),
             'password': spec.password(),
+            'password_prompt': spec.sshpass_prompt(),
             'port': spec.port(),
             'python_path': spec.python_path(),
             'identity_file': private_key_file,

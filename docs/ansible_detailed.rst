@@ -1023,6 +1023,10 @@ Like the :ans:conn:`ssh` except connection delegation is supported.
 * ``ansible_ssh_private_key_file``
 * ``ansible_ssh_pass``, ``ansible_ssh_password``, ``ansible_password``
   (default: assume passwordless)
+* ``ansible_sshpass_prompt``, ``sshpass_prompt``: text of the prompt to
+  answer with the password, e.g. ``Verification code:`` for a TOTP prompt.
+  Matched case-insensitively anywhere in the prompt. If set, it replaces the
+  default, which answers any prompt containing ``password``.
 * ``ansible_ssh_host_key_checking``, ``ansible_host_key_checking`` (default: 
   :data:`True`)
 * ``ssh_args``, ``ssh_common_args``, ``ssh_extra_args``

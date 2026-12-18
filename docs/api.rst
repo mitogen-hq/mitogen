@@ -481,7 +481,7 @@ Connection Methods
         :class:`mitogen.core.StreamError` to be raised, and that
         attributes of the stream match the actual behaviour of ``sudo``.
 
-.. method:: Router.ssh (hostname, username=None, ssh_path=None, ssh_args=None, port=None, check_host_keys='enforce', password=None, identity_file=None, identities_only=True, compression=True, \**kwargs)
+.. method:: Router.ssh (hostname, username=None, ssh_path=None, ssh_args=None, port=None, check_host_keys='enforce', password=None, password_prompt=None, identity_file=None, identities_only=True, compression=True, \**kwargs)
 
     Construct a remote context over an OpenSSH ``ssh`` invocation.
 
@@ -518,6 +518,10 @@ Connection Methods
         Password to type if/when ``ssh`` requests it. If not specified and
         a password is requested, :class:`mitogen.ssh.PasswordError` is
         raised.
+    :param str password_prompt:
+        Text of the prompt to answer with `password`, matched
+        case-insensitively anywhere in the prompt. If not specified, any
+        prompt containing ``password`` is answered.
     :param str identity_file:
         Path to an SSH private key file to use for authentication. Default
         is unspecified, which causes SSH to pick the identity file.

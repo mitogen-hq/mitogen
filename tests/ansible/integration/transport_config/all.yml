@@ -8,5 +8,6 @@
 - import_playbook: python_path.yml
 - import_playbook: remote_addr.yml
 - import_playbook: remote_user.yml
+- import_playbook: sshpass_prompt.yml
 - import_playbook: transport.yml
 - import_playbook: transport__smart.yml

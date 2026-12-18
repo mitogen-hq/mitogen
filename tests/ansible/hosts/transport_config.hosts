@@ -18,6 +18,7 @@ tc_password
 tc_port
 tc_remote_addr
 tc_remote_user
+tc_sshpass_prompt
 tc_transport
 
 [transport_config_undiscover:vars]
@@ -50,6 +51,10 @@ tc-password-unset
 tc-password-explicit-ssh  ansible_ssh_pass=ansi-ssh-pass
 tc-password-explicit-pass ansible_password=ansi-pass
 tc-password-explicit-both ansible_password=a.b.c ansible_ssh_pass=c.b.a
+
+[tc_sshpass_prompt]
+tc-sshpass-prompt-unset
+tc-sshpass-prompt-set ansible_sshpass_prompt='Verification code:'
 
 [tc_remote_user]
 tc-remote-user-unset  # defaults to C.DEFAULT_REMOTE_USER
