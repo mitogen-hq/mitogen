@@ -165,6 +165,23 @@ class SetupProtocol(mitogen.parent.RegexProtocol):
         (HOSTKEY_REQ_PATTERN, _on_host_key_request),
     ]
 
+    def setup_patterns(self, conn):
+        """
+        Replace the default password prompt pattern if the connection
+        specifies a custom `password_prompt`.
+        """
+        if conn.options.password_prompt is None:
+            return
+
+        prompt_pattern = re.compile(
+            re.escape(conn.options.password_prompt).encode('utf-8'),
+            re.I
+        )
+        self.PARTIAL_PATTERNS = [
+            (prompt_pattern, type(self)._on_password_prompt),
+            (HOSTKEY_REQ_PATTERN, type(self)._on_host_key_request),
+        ]
+
 
 class Options(mitogen.parent.Options):
     #: Default to whatever is available as 'python' on the remote machine,
@@ -182,6 +199,7 @@ class Options(mitogen.parent.Options):
     port = None
     identity_file = None
     password = None
+    password_prompt = None
     ssh_args = None
 
     check_host_keys_msg = 'check_host_keys= must be set to accept, enforce or ignore'
@@ -190,7 +208,8 @@ class Options(mitogen.parent.Options):
                  check_host_keys='enforce', password=None, identity_file=None,
                  compression=True, ssh_args=None, keepalive_enabled=True,
                  keepalive_count=3, keepalive_interval=15,
-                 identities_only=True, ssh_debug_level=None, **kwargs):
+                 identities_only=True, ssh_debug_level=None,
+                 password_prompt=None, **kwargs):
         super(Options, self).__init__(**kwargs)
 
         if check_host_keys not in ('accept', 'enforce', 'ignore'):
@@ -213,6 +232,8 @@ class Options(mitogen.parent.Options):
             self.ssh_args = ssh_args
         if ssh_debug_level:
             self.ssh_debug_level = ssh_debug_level
+        if password_prompt:
+            self.password_prompt = mitogen.core.to_text(password_prompt)
 
 
 class Connection(mitogen.parent.Connection):
@@ -234,6 +255,11 @@ class Connection(mitogen.parent.Connection):
         if self.options.port and self.options.port != 22:
             s += u':%s' % (self.options.port,)
         return s
+
+    def stderr_stream_factory(self):
+        stream = super(Connection, self).stderr_stream_factory()
+        stream.protocol.setup_patterns(self)
+        return stream
 
     def _requires_pty(self):
         """

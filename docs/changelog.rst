@@ -21,6 +21,11 @@ To avail of fixes in an unreleased version, please download a ZIP file
 Unreleased
 ----------
 
+* :gh:issue:`998` :mod:`mitogen`: Add ``password_prompt`` to
+  :meth:`Router.ssh() <mitogen.parent.Router.ssh>`, to answer prompts that
+  don't contain ``password``, e.g. a TOTP ``Verification code:``
+* :gh:issue:`998` :mod:`ansible_mitogen`: Support ``ansible_sshpass_prompt``
+
 
 v0.3.55 (2026-11-17)
 --------------------

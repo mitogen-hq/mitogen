@@ -222,6 +222,12 @@ class Spec(with_metaclass(abc.ABCMeta, object)):
         """
 
     @abc.abstractmethod
+    def sshpass_prompt(self):
+        """
+        The prompt to answer with the login password, if not the default.
+        """
+
+    @abc.abstractmethod
     def become(self):
         """
         :data:`True` if privilege escalation should be active.
@@ -515,6 +521,9 @@ class PlayContextSpec(Spec):
     def password(self):
         return optional_secret(self._connection_option('password'))
 
+    def sshpass_prompt(self):
+        return self._connection_option('sshpass_prompt') or None
+
     def port(self):
         return self._connection_option('port')
 
@@ -749,6 +758,9 @@ class MitogenViaSpec(Spec):
             self._host_vars.get('ansible_ssh_pass') or
             self._host_vars.get('ansible_password')
         )
+
+    def sshpass_prompt(self):
+        return self._host_vars.get('ansible_sshpass_prompt') or None
 
     def port(self):
         return (

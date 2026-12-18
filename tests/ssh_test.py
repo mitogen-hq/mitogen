@@ -244,3 +244,31 @@ class StubCheckHostKeysTest(StubSshMixin, testlib.TestCase):
         # required=true, password is not None
         context = self.stub_ssh(check_host_keys='ignore', password='willick')
         self.assertEqual('1', context.call(os.getenv, 'STDERR_WAS_TTY'))
+
+
+class StubPasswordPromptTest(StubSshMixin, testlib.TestCase):
+    def test_default_prompt(self):
+        context = self.stub_ssh(STUBSSH_MODE='password',
+                                check_host_keys='ignore', password='willick')
+        self.assertEqual('1', context.call(os.getenv, 'STDERR_WAS_TTY'))
+
+    def test_default_prompt_ignores_verification_code(self):
+        e = self.assertRaises(mitogen.core.StreamError,
+            lambda: self.stub_ssh(STUBSSH_MODE='verification_code',
+                                  check_host_keys='ignore', password='123456',
+                                  connect_timeout=2))
+        self.assertEqual(e.args[0], self.router.connection_timeout_msg)
+
+    def test_custom_prompt(self):
+        context = self.stub_ssh(STUBSSH_MODE='verification_code',
+                                check_host_keys='ignore', password='123456',
+                                password_prompt='Verification code:')
+        self.assertEqual('1', context.call(os.getenv, 'STDERR_WAS_TTY'))
+
+    def test_custom_prompt_replaces_default(self):
+        e = self.assertRaises(mitogen.core.StreamError,
+            lambda: self.stub_ssh(STUBSSH_MODE='password',
+                                  check_host_keys='ignore', password='willick',
+                                  password_prompt='Verification code:',
+                                  connect_timeout=2))
+        self.assertEqual(e.args[0], self.router.connection_timeout_msg)
